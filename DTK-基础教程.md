@@ -1,10 +1,19 @@
+# DTK 基础教程：
+
+[TOC]
+
+<br>
+
 ## QStyle
+
 阅读此文档需要点此先熟悉以下类：
 
 * [QStyle](https://doc.qt.io/qt-5/qstyle.html)
 * [QStyleOption](https://doc.qt.io/qt-5/qstyleoption.html)
 * [QStylePainter](https://doc.qt.io/qt-5/qstylepainter.html)
 * [QPalette](https://doc.qt.io/qt-5/qpalette.html)
+
+<br>
 
 ## DTK Style
 
@@ -19,13 +28,19 @@ DTK Style插件的实现可以划分为两部分：
 * [DStyleOption](https://gitlab.deepin.io/dde-v20/dtkwidget/blob/master/src/widgets/dstyleoption.h)
 * [DPalette](https://gitlab.deepin.io/dde-v20/dtkwidget/blob/master/src/widgets/dstyleoption.h)
 
+<br>
+
 ##### DStyle
 
 DStyle 继承于 QCommonStyle，在基类（QStyle）的基础上添加了一些枚举值以及绘制、加工类的函数。Qt 所有内置控件均在 paintEvent 中使用 QStyle 中提供的各种 drawXXX 接口进行绘制，另外，QStyle 中定义了大量的枚举类型，如 QStyle::PrimitiveElement、QStyle::ControlElement、QStyle::SubControl 等，这些枚举类型用于控件的绘制、布局、标志位等抽象接口的定义中。QStyle 满足了 Qt 原生控件自定义风格的需求，同理，DStyle 需要在此基础上满足 DTK 控件自定义风格的需求。
 
+<br>
+
 ##### DStyleOption
 
 用于扩展 QStyleOption。如 DStyleOptionButton 需要对 QStyleOptionButton 就行扩展，它需要同时继承 DStyleOption 和 QStyleOptionButton。
+
+<br>
 
 ##### DPalette
 
@@ -39,16 +54,19 @@ QPalette 中定义了两个枚举类型：
 我们可以把 ColorRole 定义的颜色理解为 c++ 中的基本数据类型（int double等），则控件的设计类似于 c++ 类的设计，一个是封装基本数据类型定义一个类，另一个则是通过对基础颜色的组合创建一个控件。
 
 QPalette 包含十几种常用的颜色，能满足 Qt 所有内置控件的绘制需要。但是 DTK 控件的设计在配色上更加的丰富，QPalette::ColorRole 中定义的基本颜色无法满足需求，因此在 dtkwidget 库中定义了 DPalette 类，并且添加了 DPalette::ColorType 的枚举类型，用于为 DTK 控件添加基本色的定义。
+<br>
 
 ## QStyle 和 QPalette 的关系
 
 QApplication 会在初始化阶段（当使用 QApplication::setStyle 后也会执行以下步骤）调用 QStyle::standardPalette 获取一个标准的 QPalette 对象，这个对象在各个控件的 paintEvent 中被初始化给 QStyleOption （用于存储绘制控件所需要的所有数据），之后在 QStyle 绘制控件时则从 QStyleOption::palette 中获取定义的各种颜色值。对于 QApplication、QStyleOptin、QWidget 而言，它们只识别 QPalette，因此，DPalette 的初始化目前是放置在 QStyle::polish(QApplication*) 中，由 DPalette 自己管理 QApplication 和 QWidget 对象所对应的 DPalette 数据，在 style 插件的实现中则通过 DPalette::get 静态函数获取调色板对象。 
 
+<br>
+
 ## DTK 控件设计
 
 在 DDEV20 的设计中，有以下几个特点。首先先看一张图
 
-![深度截图_选择区域_20190803104211](uploads/ff5c681471629c23eed70ec35d2ebc00/深度截图_选择区域_20190803104211.png)
+<img src="https://cdn.jsdelivr.net/gh/xmuli/xmuliPic@pic/2020/20200911155018.png" width="100%"/>
 
 每个控件分为五个状态：
 
@@ -59,6 +77,8 @@ QApplication 会在初始化阶段（当使用 QApplication::setStyle 后也会�
 * Focus
 
 于此相关的是，主窗口层面还分为 Active 和 Inactive 状态，也就是窗口是否被激活的状态。窗口的状态可以和控件状态相互叠加，因此，叠加后的控件状态共有十种组合。不过，在控件中其实不用过于关心窗口的状态，窗口 Active 时控件都是默认样式，Inactive 时则把所有颜色的不透明度降低 40%。同理 Disabled 状态则把所有颜色的不透明度降低 60%。因此，除去这两个特殊状态后，控件中还剩余 Normal Hover Pressed Focus 四个状态需要关心。
+
+<br>
 
 ##### Normal
 
@@ -72,15 +92,21 @@ QApplication 会在初始化阶段（当使用 QApplication::setStyle 后也会�
 
 和 Hover 状态一样，也是由 normal 状态经过颜色变换得到。
 
+<br>
+
 ## 代码流程描述
 
-![未命名文件.svg](uploads/7cd450b07fdfdf58a257a8fe24b6b03f/未命名文件.svg)
+<img src="https://cdn.jsdelivr.net/gh/xmuli/xmuliPic@pic/2020/20200911155413.png" width="80%"/>
+
+<br>
 
 ## 字号使用规范
 
 [DFontManager](https://gitlab.deepin.io/dde-v20/dtkwidget/blob/master/src/widgets/dstyleoption.h#L156)
 
 字号分为十个等级，T1-T10，默认为 T6 级别，当系统中字号大小改变时，所有级别基于默认级别进行同值增减。例如，T6 当前对应的字号为 16px，在控制中心将字号调整为 20px 后，T1-T10 的字号都将增加 4px。所有的控件设计中均不可直接指定字号大小，如果需要对特定的 QWidget 对象设置字号等级，可以使用 DFontSizeManager::bind 接口绑定到对应的级别。
+
+<br>
 
 ## 如何实现一个全新的控件
 
@@ -135,11 +161,13 @@ XXX::drawControl(ControlElement element, const QStyleOption *opt, QPainter *p, c
 
 这样即完成了对 DSuggestButton 的绘制。
 
+<br>
+
 ## 如何自绘控件
 
 有些控件在 Qt 以及 DTK 库中均不存在，在应用程序的开发中需要自己绘制实现，如控制中心个性化模块中的颜色选择控件：
 
-![深度截图_选择区域_20190805170427](uploads/9f6e591325c133002f30d44cf0eac6e8/深度截图_选择区域_20190805170427.png)
+<img src="https://cdn.jsdelivr.net/gh/xmuli/xmuliPic@pic/2020/20200911155239.png" width="70%"/>
 
 paintEvent 代码：
 
@@ -157,9 +185,11 @@ void paintEvent(QPaintEvent *event)
     pa.setPen(QPen(borderWidth, opt.palette.highlight())); // 设置边框的宽度和颜色
     pa.drawEllipse(rect()); // 绘制选中的边框
 }
-```` 
+````
 
 从例子中可以看出，所有和颜色相关的数据均从 QPalette 中读取，所有和大小相关的数据均从 style 对应的接口中读取。
+
+<br>
 
 ## 如何自定义控件的一些参数
 
@@ -171,6 +201,8 @@ QPalette pa = label.palette();
 pa.setColor(QPalette::Text, Qt::red);
 label.setPalette(pa);
 ````
+
+<br>
 
 ## 如何添加图标
 
@@ -192,5 +224,8 @@ qrc 表示是一个 Qt 资源文件，此文件需要应用程序中自行创建
 
 添加图标文件后，在程序中只需要使用 QIcon::fromTheme("dcc_xxx") 即可获取当前主题对应的图标对象，"dcc_xxx" 为图标文件名称，`不包含图标大小标识和文件后缀名！`
 
+<br>
+
 #### 此规范仅用于约定应用程序中图标的存储和使用，其它图片资源不可使用此规范！
+
 #### [icon_demo.zip](uploads/407ea902dae4be5564567aae12e25d0d/icon_demo.zip) #示例程序
