@@ -228,4 +228,4 @@ qrc 表示是一个 Qt 资源文件，此文件需要应用程序中自行创建
 
 #### 此规范仅用于约定应用程序中图标的存储和使用，其它图片资源不可使用此规范！
 
-#### [icon_demo.zip](uploads/407ea902dae4be5564567aae12e25d0d/icon_demo.zip) #示例程序
+#### [icon_demo.zip](https://github.com/linuxdeepin/docs/blob/master/Resources/DTK/icon_demo.zip) #示例程序
